@@ -1,6 +1,6 @@
 from lib.search_utils import load_movies
 from lib.search_utils import load_stopwords
-
+from nltk.stem import PorterStemmer
 
 import string
 def text_processing(txt):
@@ -10,6 +10,8 @@ def text_processing(txt):
     return txt
 # fast and furious -> [fast,and, furious]
 def tokenize_text(txt):
+    stemmer = PorterStemmer()
+
     txt = text_processing(txt)
     stopwords = load_stopwords()
     stopwords_cleared=[]
@@ -23,7 +25,7 @@ def tokenize_text(txt):
         return False
     for tx in txt.split():
         if _filter(tx):
-            res.append(tx)
+            res.append(stemmer.stem(tx))
     
     return res
     
