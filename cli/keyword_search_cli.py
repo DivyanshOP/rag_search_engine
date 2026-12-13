@@ -1,5 +1,11 @@
 import argparse
-from lib.keyword_search import movies_search
+from lib.keyword_search import (
+    movies_search,
+    build_command,
+    tf_command,
+    idf_command,
+    tfidf_command
+)
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Keyword Search CLI")
@@ -7,6 +13,19 @@ def main() -> None:
 
     search_parser = subparsers.add_parser("search", help="Search movies using keywords")
     search_parser.add_argument("query", type=str, help="Search query")
+    
+    search_parser = subparsers.add_parser("build", help="Build the doc/index files")
+
+    search_parser = subparsers.add_parser("tf", help="Find the frequency of a token in a document")
+    search_parser.add_argument("doc_id", type=int, help="Docuent ID")
+    search_parser.add_argument("term", type=str, help="Token")
+    search_parser = subparsers.add_parser("idf", help="Find the Inverse Document Frequency")
+    search_parser.add_argument("term_for_idf", type=str, help="term")
+    search_parser = subparsers.add_parser("tfidf", help="Find the Inverse Document Frequency")
+    search_parser.add_argument("doc_id_for_tfidf", type=int, help="doc_id")
+    search_parser.add_argument("term_for_tfidf", type=str, help="term")
+    
+        
 
     args = parser.parse_args()
 
@@ -14,11 +33,21 @@ def main() -> None:
         case "search":
             # print the search query here
             print(f"Searching for: {args.query}")
-            Results = movies_search(args.query,5)
+            Results = movies_search(args.query)
             for i,movies in enumerate(Results):
                 print(f"{i+1}. {movies}")
                 
             # pass
+        case "build":
+            build_command()
+        case "tf":
+            print(tf_command(args.doc_id,args.term))
+        case 'idf':
+            idf = idf_command(args.term_for_idf)
+            print(f"Inverse document frequency of '{args.term_for_idf}': {idf:.2f}")
+        case 'tfidf':
+            tf_idf = tfidf_command(args.doc_id_for_tfidf,args.term_for_tfidf)
+            print(f"TF-IDF score of '{args.term_for_tfidf}' in document '{args.doc_id_for_tfidf}': {tf_idf:.2f}")
         case _:
             parser.print_help()
 
