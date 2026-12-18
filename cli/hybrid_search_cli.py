@@ -1,4 +1,5 @@
 import argparse
+import sys
 
 from lib.search_utils import normalize_scores
 
@@ -21,6 +22,7 @@ def main() -> None:
     rrf_parser.add_argument("--limit", type=int, default=5, help="Maximum number of results")
     rrf_parser.add_argument("--enhance", type=str, choices=["spell", "rewrite", "expand"], help="Query enhancement method")
     rrf_parser.add_argument("--rerank-method", type=str, choices=["individual", "batch", "cross_encoder"], help="Re-ranking method")
+    rrf_parser.add_argument("--evaluate", action="store_true", help="Rate the results from 0 to 3 with an LLM")
 
     args = parser.parse_args()
 
@@ -72,6 +74,17 @@ def main() -> None:
                 print(f"   BM25 Rank: {result['bm25_rank'] or '-'}, Semantic Rank: {result['semantic_rank'] or '-'}")
                 print(f"   {document['description'][:100]}...")
                 print()
+
+            if args.evaluate:
+                from lib.evaluation import evaluate_results
+
+                # Judged against what the user typed, not the enhanced query
+                scores = evaluate_results(args.query, results)
+                if scores is None:
+                    print("Error: no valid scores from the LLM", file=sys.stderr)
+                    sys.exit(1)
+                for i, (result, score) in enumerate(zip(results, scores), 1):
+                    print(f"{i}. {result['document']['title']}: {score}/3")
         case _:
             parser.print_help()
 

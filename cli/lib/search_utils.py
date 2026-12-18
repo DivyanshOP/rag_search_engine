@@ -6,6 +6,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_PATH = PROJECT_ROOT/'data'
 MOVIES_PATH = PROJECT_ROOT/'data'/'movies.json'
 STOPWORDS_PATH = PROJECT_ROOT/'data'/'stopwords.txt'
+GOLDEN_DATASET_PATH = PROJECT_ROOT/'data'/'golden_dataset.json'
 CACHE_PATH = PROJECT_ROOT/'cache'
 
 def load_movies()-> list[dict]:

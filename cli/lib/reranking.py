@@ -101,15 +101,21 @@ def rerank_individual(query: str, results: list[dict], limit: int) -> list[dict]
     return reranked[:limit]
 
 
-def parse_ranking(answer: str, valid_ids: set[int]) -> list[int] | None:
-    """Read a JSON list of movie IDs, dropping unknown and repeated ones. Return None if none are left."""
+def parse_json_list(answer: str) -> list | None:
+    """Read a JSON list from an LLM answer. Return None for anything else."""
     # Models sometimes add a Markdown code block even when told not to
     answer = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
     try:
-        ranking = json.loads(answer)
+        parsed = json.loads(answer)
     except json.JSONDecodeError:
         return None
-    if not isinstance(ranking, list):
+    return parsed if isinstance(parsed, list) else None
+
+
+def parse_ranking(answer: str, valid_ids: set[int]) -> list[int] | None:
+    """Read a JSON list of movie IDs, dropping unknown and repeated ones. Return None if none are left."""
+    ranking = parse_json_list(answer)
+    if ranking is None:
         return None
     known_ids = [doc_id for doc_id in ranking if type(doc_id) is int and doc_id in valid_ids]
     return list(dict.fromkeys(known_ids)) or None

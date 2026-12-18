@@ -85,28 +85,31 @@ class InvertedIndex:
         #     idx.load()
         #     token = one_term_tokenize(term)
         #     movie_ls = idx.get_documents(token)
+        return self.__token_idf(one_term_tokenize(term))
+    def __token_idf(self, token):
         N = len(self.docmap)
-        df = len(self.get_documents(one_term_tokenize(term)))
+        df = len(self.get_documents(token))
         return math.log((N - df + 0.5) / (df + 0.5) + 1)
     def get_bm25_tf(self, doc_id, term, k1=BM25_K1, b = BM25_B):
         tf = self.get_tf(doc_id,term)
-        
+        return self.__saturate_tf(doc_id, tf, self.__get_avg_doc_length(), k1, b)
+    def __saturate_tf(self, doc_id, tf, avg_doc_length, k1=BM25_K1, b=BM25_B):
         doc_length = self.doc_lengths[doc_id]
-        avg_doc_length = self.__get_avg_doc_length()
         length_norm = 1 - b + b * (doc_length / avg_doc_length)
         tf_component = (tf * (k1 + 1)) / (tf + k1 * length_norm)
         return tf_component
-    def bm25(self, doc_id, term):
-        bm25tf = self.get_bm25_tf(doc_id,term)
-        bm25idf = self.get_bm25_idf(term)
-        return bm25tf*bm25idf
     def bm25_search(self, query, limit):
+        # These are already stemmed, so they must not be tokenized again: "wedding"
+        # becomes "wed", which a second pass would drop as the stopword "we'd"
         tokens = tokenize_text(query)
+        idfs = {token: self.__token_idf(token) for token in tokens}
+        avg_doc_length = self.__get_avg_doc_length()
         scores = {}
         for key in self.docmap.keys():
             score = 0
             for token in tokens:
-                score += self.bm25(key,token)
+                tf = self.term_frequencies[key][token]
+                score += self.__saturate_tf(key, tf, avg_doc_length) * idfs[token]
             scores[key] = score
         top_n_scores = sorted(scores.items(), reverse=True, key=lambda x: x[1])
         res= top_n_scores[:limit]
