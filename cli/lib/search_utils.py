@@ -17,3 +17,15 @@ def load_movies()-> list[dict]:
 def load_stopwords():
     with open(STOPWORDS_PATH, 'r') as f:
         return f.read().splitlines()
+
+def normalize_scores(scores: list[float]) -> list[float]:
+    """Min-max normalize scores into the range 0 to 1."""
+    if not scores:
+        return []
+
+    min_score = min(scores)
+    max_score = max(scores)
+    if min_score == max_score:
+        return [1.0] * len(scores)
+
+    return [(score - min_score) / (max_score - min_score) for score in scores]
